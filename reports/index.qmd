@@ -1,0 +1,225 @@
+---
+title: Numerical Solution of the 1D Heat Equation
+author: Luo Tao / 2024291036
+---
+
+# Problem Description
+
+Find $u(x,t)$ defined for $x \in (0,1)$ and $t \ge 0$ such that the heat equation (\ref{eq-pde-group}) is satisfied:
+
+\begin{equation} \label{eq-pde-group}
+\begin{gathered}
+\frac{\partial u}{\partial t} = \frac{\partial^2 u}{\partial x^2}, \quad x \in (0,1), t > 0 \\
+u(0,t) = u(1,t) = 0 \\
+u^0(x) = u(x,0)
+\end{gathered}
+\end{equation}
+
+where the initial temperature distribution forms a triangular profile:
+
+\begin{equation}
+u^0(x) = \begin{cases} 
+4x & 0 \leq x \leq 0.5 \\ 
+4-4x & 0.5 < x \leq 1 
+\end{cases}
+\end{equation}
+
+
+
+The MATLAB implementation begins with setting up the computational parameters and initial condition (code block \ref{lst-params-code}):
+
+```{#lst-params-code .matlab lst-cap="Parameters and Initial Condition"}
+L = 1;
+T_FINAL = 0.05;
+DX = 0.05;
+DT = 0.001;
+R = DT/(DX^2);
+N = L/DX;
+J = T_FINAL/DT;
+X = 0:DX:L;
+T_PLOT = [0.001, 0.025, 0.05];
+U0 = @(x) 4*x.*(x>=0 & x<=0.5) + (4-4*x).*(x>0.5 & x<=1);
+U_INIT = U0(X);
+U_INIT([1,end]) = 0;
+```
+
+
+
+
+
+# Numerical Methods
+
+Let $U_j^n$ denote the discrete approximation of the temperature $u(x_j,t_n)$ at spatial grid point $x_j$ and time level $t_n$. Finite difference methods provide a systematic approach to approximate the derivatives in the heat equation. I implement three distinct schemes that demonstrate different tradeoffs between computational efficiency and numerical accuracy.
+
+## Explicit Method
+
+```{#lst-explicit-code .matlab lst-cap="Explicit Method"}
+U_EXPLICIT = U_INIT;
+PLOT_INDICES = round(T_PLOT/DT) + 1;
+U_EXPL_PLOT = zeros(length(X), length(T_PLOT));
+
+plot_idx = 1;
+for n = 1:J
+    U_NEW = zeros(length(X), 1);
+    U_NEW([1,end]) = 0;
+    for j = 2:length(X)-1
+        U_NEW(j) = U_EXPLICIT(j) + R*(U_EXPLICIT(j-1) ...
+          - 2*U_EXPLICIT(j) + U_EXPLICIT(j+1));
+    end
+    
+    U_EXPLICIT = U_NEW;
+    
+    if n+1 == PLOT_INDICES(plot_idx)
+        U_EXPL_PLOT(:, plot_idx) = U_NEW;
+        plot_idx = plot_idx + 1;
+        if plot_idx > length(T_PLOT)
+            break;
+        end
+    end
+end
+```
+
+The explicit method approximates the derivatives using forward difference in time and central difference in space. Starting from the heat equation:
+
+\begin{equation}
+\frac{\partial u}{\partial t} = \frac{\partial^2 u}{\partial x^2}
+\end{equation}
+
+We discretize the time derivative using forward difference:
+
+\begin{equation}
+\frac{u_j^{n+1} - u_j^n}{\Delta t} + O(\Delta t) = \frac{\partial^2 u}{\partial x^2}
+\end{equation}
+
+The spatial derivative is approximated with central difference:
+
+\begin{equation}
+\frac{u_{j-1}^n - 2u_j^n + u_{j+1}^n}{\Delta x^2} + O(\Delta x^2) = \frac{\partial^2 u}{\partial x^2}
+\end{equation}
+
+Combining these approximations and rearranging terms gives the explicit scheme:
+
+\begin{equation}
+U_j^{n+1} = U_j^n + r(U_{j-1}^n - 2U_j^n + U_{j+1}^n)
+\end{equation}
+
+Where $r = \frac{\Delta t}{(\Delta x)^2}$ must satisfy the stability condition $r \leq 0.5$. The MATLAB implementation (code block \ref{lst-explicit-code}) is:
+
+
+
+## Implicit Method 
+
+The implicit method evaluates spatial derivatives at the next time level for improved stability. Starting from the heat equation, we approximate the time derivative with backward difference:
+
+```{#lst-implicit-code .matlab lst-cap="Implicit Method"}
+U_IMPLICIT = U_INIT;
+
+N_INT = N - 1;
+A = diag(1+2*R*ones(1,N_INT)) + ...
+    diag(-R*ones(1,N_INT-1), 1) + ...
+    diag(-R*ones(1,N_INT-1), -1);
+
+U_IMPL_PLOT = zeros(length(X), length(T_PLOT));
+plot_idx = 1;
+for n = 1:J
+    B = U_IMPLICIT(2:end-1);
+    B = B(:);
+    U_INT = A \ B;
+    
+    U_NEW = [0; U_INT; 0];
+    U_IMPLICIT = U_NEW;
+
+    if n+1 == PLOT_INDICES(plot_idx)
+        U_IMPL_PLOT(:, plot_idx) = U_NEW;
+        plot_idx = plot_idx + 1;
+        if plot_idx > length(T_PLOT)
+            break;
+        end
+    end
+end
+```
+
+\begin{equation}
+\frac{u_j^{n+1} - u_j^n}{\Delta t} + O(\Delta t) = \frac{\partial^2 u}{\partial x^2}\bigg|^{n+1}
+\end{equation}
+
+The spatial derivative at n+1 is approximated with central difference:
+
+\begin{equation}
+\frac{u_{j-1}^{n+1} - 2u_j^{n+1} + u_{j+1}^{n+1}}{\Delta x^2} + O(\Delta x^2) = \frac{\partial^2 u}{\partial x^2}\bigg|^{n+1}
+\end{equation}
+
+This leads to the implicit scheme:
+
+\begin{equation}
+(1+2r)U_j^{n+1} - r(U_{j-1}^{n+1} + U_{j+1}^{n+1}) = U_j^n
+\end{equation}
+
+Where $r = \frac{\Delta t}{(\Delta x)^2}$. This formulation requires solving a linear system at each time step. The implementation (code block \ref{lst-implicit-code}) constructs a tridiagonal matrix for efficient solving:
+
+
+## Crank-Nicolson Method
+
+The Crank-Nicolson scheme combines explicit and implicit approaches by averaging the spatial derivatives at current and future time levels. Starting from:
+
+```{#lst-cn-code .matlab lst-cap="Crank-Nicolson Method"}
+U_CN = U_INIT; 
+THETA = 0.5;
+R_THETA = R * THETA;
+R_ONE_MINUS_THETA = R * (1 - THETA); 
+
+A_CN = diag(1+2*R_THETA*ones(1,N_INT)) + ...
+       diag(-R_THETA*ones(1,N_INT-1), 1) + ...
+       diag(-R_THETA*ones(1,N_INT-1), -1);
+
+B_CN = diag(1-2*R_ONE_MINUS_THETA*ones(1,N_INT)) + ...
+       diag(R_ONE_MINUS_THETA*ones(1,N_INT-1), 1) + ...
+       diag(R_ONE_MINUS_THETA*ones(1,N_INT-1), -1);
+       
+U_CN_PLOT = zeros(length(X), length(T_PLOT)); 
+plot_idx = 1; 
+for n = 1:J
+    RHS_Input = U_CN(2:end-1);
+    RHS_Input = RHS_Input(:);
+    RHS = B_CN * RHS_Input; 
+    U_INT = A_CN \ RHS; 
+    U_NEW = [0; U_INT; 0]; 
+    U_CN = U_NEW; 
+    if n+1 == PLOT_INDICES(plot_idx)
+      U_CN_PLOT(:, plot_idx) = U_NEW;
+      plot_idx = plot_idx + 1;
+      if plot_idx > length(T_PLOT)
+          break;
+      end
+    end
+end
+```
+
+\begin{equation}
+\frac{u_j^{n+1} - u_j^n}{\Delta t} = \frac{1}{2}\left(\frac{\partial^2 u}{\partial x^2}\bigg|^n + \frac{\partial^2 u}{\partial x^2}\bigg|^{n+1}\right)
+\end{equation}
+
+Using central difference for both spatial derivatives:
+
+\begin{equation}
+\frac{u_j^{n+1} - u_j^n}{\Delta t} = \frac{1}{2}\left(\frac{u_{j-1}^n - 2u_j^n + u_{j+1}^n}{\Delta x^2} + \frac{u_{j-1}^{n+1} - 2u_j^{n+1} + u_{j+1}^{n+1}}{\Delta x^2}\right)
+\end{equation}
+
+Rearranging terms gives the Crank-Nicolson scheme:
+
+\begin{equation}
+(1+r)U_j^{n+1} - \frac{r}{2}(U_{j-1}^{n+1} + U_{j+1}^{n+1}) = (1-r)U_j^n + \frac{r}{2}(U_{j-1}^n + U_{j+1}^n)
+\end{equation}
+
+Where $r = \frac{\Delta t}{(\Delta x)^2}$. This method's implementation (code block \ref{lst-cn-code}) requires constructing two matrices:
+
+
+# Results
+
+Figure \ref{fig:solution} presents the numerical solutions obtained from the three methods at three distinct time points (t=0.001, 0.025, and 0.05). The left subplot shows results from the explicit method, where the red curve (t=0.001) displays the initial triangular distribution that quickly diffuses, as seen in the yellow (t=0.025) and purple (t=0.05) curves. The middle subplot demonstrates the implicit method's results, which maintain better solution characteristics with less numerical diffusion compared to the explicit method. The right subplot presents the Crank-Nicolson method's superior performance, where all three time points show excellent preservation of the solution features with minimal numerical artifacts.
+
+![Numerical solutions of the heat equation at t=0.001 (red), 0.025 (yellow), and 0.05 (purple) for (a) Explicit, (b) Implicit, and (c) Crank-Nicolson methods \label{fig:solution}](./plot.png)
+
+# Discussion and Conclusion
+
+This assignment successfully demonstrated the application of the Explicit, Implicit, and Crank-Nicolson (CN) finite difference methods to the 1D heat equation. All three schemes produced smooth and consistent solutions, effectively confirming the expected diffusion and flattening of the initial temperature profile over time. The primary takeaway from this comparative analysis is the fundamental trade-off between speed and stability: the Explicit method is the simplest and fastest per step but is severely constrained by its conditional stability ($r \le 0.5$). Conversely, the Implicit method is robustly unconditionally stable, although it requires higher computational effort per step due to the need to solve a linear system. Ultimately, the Crank-Nicolson method emerges as the most balanced and recommended technique for general application, as it combines unconditional stability with superior second-order accuracy, making it the most reliable choice for managing the conflict between accuracy and numerical constraint in PDE modeling.
