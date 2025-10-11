@@ -14,6 +14,11 @@ This repository is the homework code of SI214C(Applied Numerical Computing), Sha
 
 ## Results
 
-The final result is shown in the following plot:
+The numerical solution of the heat equation is shown in the following plots:
 
-![Result Plot](./reports/plot.png)
+1. Solution profiles at different times (t=0.001, 0.025, and 0.05):
+![Solution Profiles](./reports/plot.png)
+
+2. 3D surface plot showing the temperature evolution over space and time:
+![3D Solution Surface](./reports/3dsurface.png)
+

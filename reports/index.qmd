@@ -1,5 +1,6 @@
 ---
-title: Numerical Solution of the 1D Heat Equation
+title: SI214C-Applied Numerical Computing Homework 1
+subtitle: Numerical Solution of the 1D Heat Equation
 author: Luo Tao / 2024291036
 ---
 
@@ -219,6 +220,10 @@ Where $r = \frac{\Delta t}{(\Delta x)^2}$. This method's implementation (code bl
 Figure \ref{fig:solution} presents the numerical solutions obtained from the three methods at three distinct time points (t=0.001, 0.025, and 0.05). The left subplot shows results from the explicit method, where the red curve (t=0.001) displays the initial triangular distribution that quickly diffuses, as seen in the yellow (t=0.025) and purple (t=0.05) curves. The middle subplot demonstrates the implicit method's results, which maintain better solution characteristics with less numerical diffusion compared to the explicit method. The right subplot presents the Crank-Nicolson method's superior performance, where all three time points show excellent preservation of the solution features with minimal numerical artifacts.
 
 ![Numerical solutions of the heat equation at t=0.001 (red), 0.025 (yellow), and 0.05 (purple) for (a) Explicit, (b) Implicit, and (c) Crank-Nicolson methods \label{fig:solution}](./plot.png)
+
+Figure \ref{fig:3dsolution} presents a comprehensive 3D visualization of the temperature evolution over both space and time. The x-axis represents the spatial domain (0 ≤ x ≤ 1), the y-axis shows the progression of time, and the z-axis displays the corresponding temperature values. This surface plot effectively demonstrates how the initial triangular temperature profile diffuses and flattens over time, providing a complete picture of the heat equation's solution dynamics. The color gradient further enhances the visualization, with warmer colors indicating higher temperatures.
+
+![3D surface plot showing the evolution of temperature over time \label{fig:3dsolution}](./3dsurface.png)
 
 # Discussion and Conclusion
 
