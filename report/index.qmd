@@ -1,0 +1,218 @@
+---
+title: "SI214C-Applied Numerical Computing Homework #2: "
+subtitle: Numerical Solutions to PDEs
+author: Luo Tao / 2024291036
+format:
+  pdf:
+    pdf-engine: xelatex
+    mainfont: "Times New Roman"
+    monofont: "Courier New"
+---
+
+# Problem 1: 2D Heat Equation with ADI
+
+## Problem Statement
+
+We consider the 2D heat equation:
+$$
+u_t = u_{xx} + u_{yy}, \quad \text{for } t > 0, (x,y) \in \Omega
+$$
+The domain $\Omega$ is the unit square $[0,1] \times [0,1]$ with a circular hole removed:
+$$
+\Omega = \{(x,y) \mid (x,y) \in [0,1]^2, \left\|(x-\frac{1}{2}, y-\frac{1}{2})\right\| > 0.33\}
+$$
+The boundary conditions are mixed:
+$$
+\begin{cases}
+u(x,y,t) = 0 & \text{on } \{x+y \ge 1\} \cap \partial\Omega \\
+\frac{\partial u}{\partial n} = 0 & \text{on } \{x+y < 1\} \cap \partial\Omega
+\end{cases}
+$$
+This applies to both the outer boundary of the square and the inner boundary of the circle. The initial condition consists of two parabolic peaks:
+$$
+u(x,y,0) = \max(0, 1-a((x-x_1)^2 + (y-y_1)^2)) + \max(0, 1-a((x-x_2)^2 + (y-y_2)^2))
+$$
+with $(x_1, y_1) = (0.14, 0.14)$, $(x_2, y_2) = (0.86, 0.86)$, and $a = 1/0.08^2$. The problem is solved using the Peaceman-Rachford ADI method with parameters $\Delta x = \Delta y = 0.02$ and $\Delta t = 0.0001$.
+
+## Methodology
+
+The Peaceman-Rachford ADI method splits each time step $\Delta t$ into two half-steps of size $\Delta t / 2$.
+
+1.  **Step 1 (Implicit in $x$, Explicit in $y$):**
+    $$
+    \left(I - \frac{\Delta t}{2} D_{xx}\right) U^{n+1/2} = \left(I + \frac{\Delta t}{2} D_{yy}\right) U^n
+    $$
+2.  **Step 2 (Explicit in $x$, Implicit in $y$):**
+    $$
+    \left(I - \frac{\Delta t}{2} D_{yy}\right) U^{n+1} = \left(I + \frac{\Delta t}{2} D_{xx}\right) U^{n+1/2}
+    $$
+This converts the 2D problem into a series of 1D tridiagonal systems, which are efficient to solve.To handle the irregular inner domain, a **fictitious domain method** is employed. The ADI steps are computed over the *entire* unit square. After each full time step ($U^{n+1}$ is found), the boundary conditions on the inner circular hole are re-imposed explicitly:
+- Nodes inside the hole and in the $x+y \ge 1$ region are reset to $u=0$.
+- Nodes inside the hole and in the $x+y < 1$ region are set to the average of their valid neighbor nodes in $\Omega$, approximating the $\frac{\partial u}{\partial n} = 0$ (Neumann) condition.
+
+![Problem 1 — ADI surfaces](../problem1_adi.png){#fig-p1 width=95%}
+
+The 2x2 figure (see @fig-p1) clearly demonstrates the difference in behavior between Dirichlet (heat sink) and Neumann (insulating) boundary conditions.
+
+
+# Problem 2: 1D Advection with Upwind Scheme
+
+## Problem Statement
+
+We solve the 1D linear advection equation with a variable coefficient:
+
+$$
+u_t + a(x,t) u_x = 0, \quad x \ge 0, \ t \ge 0
+$$
+
+with
+
+$$
+a(x,t) = \frac{1+x^2}{1 + 2xt + 2x^2 + x^4}
+$$
+
+The initial and boundary conditions are:
+
+$$
+u(x,0) = \begin{cases} 1 & \text{if } 0.2 \le x \le 0.4 \\ 0 & \text{otherwise} \end{cases},\ \quad u(0,t) = 0
+$$
+The problem is solved using the first-order upwind scheme for two parameter sets:
+
+1.  $\Delta t = \Delta x = 0.01$
+2.  $\Delta t = \Delta x = 0.02$
+
+## Methodology
+
+Since $a(x,t) > 0$ for all $x \ge 0, t \ge 0$, the "wind" or information always flows from left to right. The upwind scheme therefore uses a first-order backward difference for the spatial derivative $u_x$:
+
+$$
+\frac{u_i^{n+1} - u_i^n}{\Delta t} + a(x_i, t_n) \left( \frac{u_i^n - u_{i-1}^n}{\Delta x} \right) = 0
+$$
+ 
+ 
+
+This main script block defines the problem ($a$, $u_0$, $bc$) using function handles, sets up the two parameter sets, calls the `solve_upwind` function, and plots the results.
+
+![Problem 2 — Upwind results](../problem2_upwind.png){#fig-p2 width=95%}
+
+## Results and Discussion
+
+The 2x4 figure (see @fig-p2) shows the top row for $\Delta x = 0.01$ and the bottom row for $\Delta x = 0.02$.
+
+A key characteristic of the first-order upwind scheme is **numerical diffusion**. This is clearly visible in the plots.
+
+* At $t=0$, the solution is a sharp square pulse.
+* As time progresses ($t=0.1, 0.5, 1.0$), the pulse propagates to the right, but its sharp edges are "smeared out" or diffused. The amplitude of the pulse decreases, and its width increases.
+* **Comparison:** The numerical diffusion is significantly worse for the coarser grid ($\Delta x = 0.02$, bottom row). The pulse is more smeared, and its peak amplitude is lower compared to the finer grid ($\Delta x = 0.01$, top row) at the same time $t$. This is expected, as the truncation error of the upwind scheme is $O(\Delta x, \Delta t)$, and it introduces a numerical viscosity term proportional to $\Delta x$.
+
+\newpage
+
+# Problem 3: 1D Advection with Lax-Wendroff Scheme
+
+## Problem Statement
+
+We solve the same 1D advection problem as in Problem 2:
+
+$$
+u_t + a(x,t) u_x = 0 \quad \text{with} \quad a(x,t) = \frac{1+x^2}{1 + 2xt + 2x^2 + x^4}
+$$
+
+$$
+u(x,0) = \begin{cases} 1 & \text{if } 0.2 \le x \le 0.4 \\ 0 & \text{otherwise} \end{cases} \quad \text{and} \quad u(0,t) = 0
+$$
+This time, the problem is solved using the **Lax-Wendroff method** with the same two parameter sets.
+
+## Methodology
+
+The Lax-Wendroff (L-W) method is a second-order accurate scheme in both space and time. For a constant advection speed $a$, the one-step L-W formula is derived from a Taylor expansion:
+
+$$
+u_i^{n+1} = u_i^n - \frac{\lambda}{2} (u_{i+1}^n - u_{i-1}^n) + \frac{\lambda^2}{2} (u_{i+1}^n - 2u_i^n + u_{i-1}^n)
+$$
+where $\lambda = a \frac{\Delta t}{\Delta x}$. We apply this formula by treating $a(x,t)$ as "locally constant" at each grid point $(x_i, t_n)$, so we use the local Courant number $\lambda_i^n = a(x_i, t_n) \frac{\Delta t}{\Delta x}$.
+
+Similar to Problem 2, the implementation is split into a reusable solver function (@lst-p3-solver) and a main script. This block defines the `solve_lax_wendroff` function, which contains the second-order update formula. This main script defines the problem, parameters, and calls the L-W solver, reusing the same function handles from Problem 2.
+
+![Problem 3 — Lax–Wendroff results](../problem3_lw.png){#fig-p3 width=95%}
+
+# Conclusion
+
+In conclusion, I successfully implemented and analyzed three distinct finite difference methods applied to two fundamental types of partial differential equations. The Peaceman–Rachford ADI method proved highly effective for the 2D parabolic heat equation, demonstrating its capability to handle complex geometries; the implementation of a fictitious domain method provided a straightforward yet powerful approach to managing the circular hole within the computational domain. For the 1D advection equation, a clear contrast emerged between the two schemes tested. The Upwind scheme offered the critical advantage of stability but, as is characteristic of a first-order method, introduced significant numerical diffusion that smeared out sharp features. In contrast, the second-order Lax-Wendroff scheme substantially mitigated this diffusion, successfully preserving the shape of the advected wave. This improvement in accuracy came at a cost, as the method produced non-physical oscillations near discontinuities. Ultimately, this exercise highlights the fundamental trade-offs inherent in numerical methods, underscoring the constant balancing act between achieving high accuracy, ensuring numerical stability, and effectively managing sharp gradients in the solution.
+
+# Appendix: MATLAB Implementations
+
+```{#lst-p1-solver .matlab lst-cap="Problem 1: ADI solver."}
+n_steps = round(t_end / dt);
+plot_counter = 2;
+for n = 1:n_steps
+  t = n*dt;
+  U_half = solve_adi_half_step( ...
+    U_comp, r, Nx, Ny, hole_mask, ...
+    dirichlet_hole_mask, domain_mask, 'x' ...
+  );
+  U_final = solve_adi_half_step( ...
+    U_half, r, Nx, Ny, hole_mask, ...
+    dirichlet_hole_mask, domain_mask, 'y' ...
+  );
+  U_comp = U_final;
+  if plot_counter <= length(plot_times) && ...
+     abs(t - plot_times(plot_counter)) < (dt/2)
+    U_plot = U_comp; U_plot(hole_mask) = NaN;
+    U_plots{plot_counter} = U_plot;
+    plot_counter = plot_counter + 1;
+  end
+end
+```
+
+```{#lst-p2-solver .matlab lst-cap="Problem 2: Upwind solver (core)."}
+function [U, x, t_plots, plot_indices] = solve_upwind(params, a, u0, bc)
+  dx = params.dx;
+  dt = params.dt;
+  x = (0:dx:params.x_end)';
+  t = (0:dt:params.t_end);
+  Nx = length(x);
+  Nt = length(t);
+  
+  plot_indices = zeros(size(params.plot_times));
+  for k = 1:length(params.plot_times)
+    [~, plot_indices(k)] = min(abs(t - params.plot_times(k)));
+  end
+  t_plots = t(plot_indices);
+  
+  U = zeros(Nx, Nt);
+  U(:, 1) = u0(x);
+  U(1, :) = bc(t);
+  
+  for n = 1:Nt-1
+    for i = 2:Nx
+      a_val = a(x(i), t(n));
+      lambda = a_val * dt / dx;
+      U(i, n+1) = U(i, n) - lambda * (U(i, n) - U(i-1, n));
+    end
+  end
+end
+
+```
+
+```{#lst-p3-solver .matlab lst-cap="Problem 3: Lax–Wendroff solver (core)."}
+function [U,x,t_plots,plot_indices] = solve_lax_wendroff(params,a,u0,bc)
+  dx = params.dx; dt = params.dt; x = (0:dx:params.x_end)';
+  t = (0:dt:params.t_end); Nx = length(x); Nt = length(t);
+  plot_indices = zeros(size(params.plot_times));
+  for k = 1:length(params.plot_times)
+    [~,plot_indices(k)] = min(abs(t - params.plot_times(k)));
+  end
+  t_plots = t(plot_indices); U = zeros(Nx,Nt);
+  U(:,1) = u0(x); U(1,:) = bc(t);
+  for n = 1:Nt-1
+    for i = 2:Nx-1
+      a_val = a(x(i),t(n)); lambda = a_val*dt/dx;
+      u_n = U(i,n); u_p = U(i+1,n); u_m = U(i-1,n);
+      U(i,n+1) = u_n - 0.5*lambda*(u_p - u_m) + ...
+                0.5*lambda^2*(u_p - 2*u_n + u_m);
+    end
+    aN = a(x(Nx),t(n)); lambdaN = aN*dt/dx;
+    U(Nx,n+1) = U(Nx,n) - lambdaN*(U(Nx,n) - U(Nx-1,n));
+  end
+end
+```
