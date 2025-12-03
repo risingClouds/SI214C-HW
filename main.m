@@ -30,9 +30,4 @@ fprintf('Error Reduction Ratio (e1/e3): %.3f\n', e1/e3);
 % Visualization
 visualize_results(u1, u3, x1, y1, ev1, x3, y3, ev3, u_exact, e1, e3);
 
-% 3D Mesh Visualization
-fprintf('\nCreating 3D mesh visualizations...\n');
-visualize_mesh_3d(u1, x1, y1, ev1, 'P1 Numerical Solution');
-visualize_mesh_3d(u3, x3, y3, ev3, 'P3 Numerical Solution');
-
 fprintf('\nAnalysis Complete.\n');
