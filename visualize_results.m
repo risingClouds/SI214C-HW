@@ -1,138 +1,76 @@
-% =============================================================================
-% Visualization of Finite Element Solutions and Error Analysis
-% =============================================================================
-% Creates comprehensive plots comparing numerical and exact solutions
-% Shows error distributions and convergence behavior
-% =============================================================================
+function visualize_results(u1, u3, x1, y1, ev1, x3, y3, ev3, u_exact, e1, e3)
+% VISUALIZE_RESULTS Generates 3D comparison plots matching the user's style
+% Creates two separate figures: one for P1 and one for P3.
 
-function visualize_results(u1, u3, x1, y1, x3, y3, u_exact, e1, e3)
-% INPUTS:
-%   u1, u3    - P1 and P3 finite element solutions
-%   x1, y1    - P1 mesh coordinates
-%   x3, y3    - P3 mesh coordinates  
-%   u_exact   - exact solution function handle
-%   e1, e3    - L2 errors for P1 and P3
+    fprintf('  Generating 3D visualization...\n');
 
-fprintf('  Generating visualization...\n');
+    %% 1. 数据清洗 (Data Cleaning)
+    % 强制转为列向量
+    x1 = double(x1(:)); y1 = double(y1(:)); u1 = double(u1(:));
+    x3 = double(x3(:)); y3 = double(y3(:)); u3 = double(u3(:));
 
-% Compute exact solution for comparison
-[X1, Y1] = meshgrid(x1, y1);
-[X3, Y3] = meshgrid(x3, y3);
-u_exact_1 = u_exact(X1, Y1);
-u_exact_3 = u_exact(X3, Y3);
+    %% 2. 计算精确解与误差
+    u_exact_1 = u_exact(x1, y1);
+    u_exact_3 = u_exact(x3, y3);
 
-% Error computations
-err1 = u_exact_1 - u1;
-err3 = u_exact_3 - u3;
+    err1 = u_exact_1 - u1;
+    err3 = u_exact_3 - u3;
 
-%% Comprehensive Comparison Plot
-figure('Position', [100, 100, 1600, 1200]);
+    %% 3. 为绘图准备三角网格 (Triangulation)
+    % 重新生成 Delaunay 三角剖分，确保画图时不会因为 10 节点单元报错
+    tri1 = delaunay(x1, y1);
+    tri3 = delaunay(x3, y3);
 
-% P1 Solution
-subplot(2, 4, 1);
-surf(x1, y1, u1);
-title('P1 Solution u_h^1');
-xlabel('x'); ylabel('y'); zlabel('u_h^1');
-colorbar; view(45, 30);
+    %% 4. 绘制 P1 结果 (Figure 1)
+    plot_3d_comparison('P1', tri1, x1, y1, u1, u_exact_1, err1, e1);
 
-% P3 Solution
-subplot(2, 4, 2);
-surf(x3, y3, u3);
-title('P3 Solution u_h^3');
-xlabel('x'); ylabel('y'); zlabel('u_h^3');
-colorbar; view(45, 30);
+    %% 5. 绘制 P3 结果 (Figure 2)
+    plot_3d_comparison('P3', tri3, x3, y3, u3, u_exact_3, err3, e3);
 
-% Exact Solution
-subplot(2, 4, 3);
-surf(x1, y1, u_exact_1);
-title('Exact Solution u^*');
-xlabel('x'); ylabel('y'); zlabel('u^*');
-colorbar; view(45, 30);
+    fprintf('    Done. Generated 2 figures.\n');
+end
 
-% P1 Error
-subplot(2, 4, 4);
-surf(x1, y1, err1);
-title(sprintf('P1 Error (||·||_{L2} = %.2e)', e1));
-xlabel('x'); ylabel('y'); zlabel('u^* - u_h^1');
-colorbar; view(45, 30);
+function plot_3d_comparison(label, tri, x, y, u_num, u_ex, u_err, l2_err)
+    % 内部辅助函数：生成 1x3 的 3D 对比图
+    
+    hFig = figure('Name', [label ' Finite Element Analysis'], ...
+                  'Position', [100, 100, 1500, 500], ... % 宽一点的窗口适应 1x3
+                  'Color', 'w');
+    set(hFig, 'Renderer', 'zbuffer'); % 修复 SceneNode 报错
 
-% P3 Error
-subplot(2, 4, 5);
-surf(x3, y3, err3);
-title(sprintf('P3 Error (||·||_{L2} = %.2e)', e3));
-xlabel('x'); ylabel('y'); zlabel('u^* - u_h^3');
-colorbar; view(45, 30);
+    % --- Subplot 1: Numerical Solution ---
+    subplot(1, 3, 1);
+    trisurf(tri, x, y, u_num, 'EdgeColor', 'none', 'FaceColor', 'interp');
+    title([label ' Numerical Solution']);
+    xlabel('x'); ylabel('y'); zlabel('u_h');
+    view(3);              % 切换到 3D 视角
+    axis square;          % 坐标轴等比例
+    grid on; box on;
+    colorbar;
+    colormap jet;         % 使用经典的 jet 色图（类似你上传的图片）
 
-% Error Magnitude Distribution
-subplot(2, 4, 6);
-contourf(x1, y1, abs(err1), 20, 'LineStyle', 'none');
-colorbar;
-title(sprintf('P1 Error Magnitude (||·||_{L2} = %.2e)', e1));
-xlabel('x'); ylabel('y');
-
-% Cross-section Comparison
-subplot(2, 4, 7);
-y_slice = 0.5;
-[~, iy1] = min(abs(y1 - y_slice));
-[~, iy3] = min(abs(y3 - y_slice));
-
-plot(x1, u1(iy1, :), 'b-', 'LineWidth', 2, 'DisplayName', 'P1');
-hold on;
-plot(x3, u3(iy3, :), 'r-', 'LineWidth', 2, 'DisplayName', 'P3');
-plot(x1, u_exact_1(iy1, :), 'k--', 'LineWidth', 2, 'DisplayName', 'Exact');
-title(sprintf('Solutions at y = %.2f', y_slice));
-xlabel('x'); ylabel('u(x, y)');
-legend('Location', 'best');
-grid on;
-
-% Error Cross-section
-subplot(2, 4, 8);
-plot(x1, abs(err1(iy1, :)), 'b-', 'LineWidth', 1.5, 'DisplayName', 'P1 Error');
-hold on;
-plot(x3, abs(err3(iy3, :)), 'r-', 'LineWidth', 1.5, 'DisplayName', 'P3 Error');
-title(sprintf('Error Magnitude at y = %.2f', y_slice));
-xlabel('x'); ylabel('|u^* - u_h|');
-legend('Location', 'best');
-grid on;
-
-% Save comprehensive plot
-saveas(gcf, 'finite_element_comparison.png');
-fprintf('    Saved comprehensive comparison: finite_element_comparison.png\n');
-
-%% Error Analysis Plot
-figure('Position', [150, 150, 1200, 500]);
-
-subplot(1, 2, 1);
-contourf(x1, y1, abs(err1), 20, 'LineStyle', 'none');
-colorbar;
-title(sprintf('P1 Error Distribution (||·||_{L2} = %.2e)', e1));
-xlabel('x'); ylabel('y');
-
-subplot(1, 2, 2);
-contourf(x3, y3, abs(err3), 20, 'LineStyle', 'none');
-colorbar;
-title(sprintf('P3 Error Distribution (||·||_{L2} = %.2e)', e3));
-xlabel('x'); ylabel('y');
-
-% Save error analysis
-saveas(gcf, 'error_analysis.png');
-fprintf('    Saved error analysis: error_analysis.png\n');
-
-%% Summary Statistics
-fprintf('\n=== Finite Element Analysis Results ===\n');
-fprintf('P1 Linear Elements:\n');
-fprintf('  Grid: %d×%d nodes\n', length(x1), length(y1));
-fprintf('  L2 Error: %.6e\n', e1);
-fprintf('  Range: [%.4f, %.4f]\n', min(u1(:)), max(u1(:)));
-
-fprintf('\nP3 Cubic Elements (approx):\n');
-fprintf('  Grid: %d×%d nodes (refined)\n', length(x3), length(y3));
-fprintf('  L2 Error: %.6e\n', e3);
-fprintf('  Range: [%.4f, %.4f]\n', min(u3(:)), max(u3(:)));
-
-fprintf('\nConvergence Analysis:\n');
-fprintf('  Error Ratio e1/e3: %.3f\n', e1/e3);
-fprintf('  Relative Improvement: %.1f%%\n', (1-e3/e1)*100);
-
-fprintf('\nVisualization complete.\n');
+    % --- Subplot 2: Exact Solution ---
+    subplot(1, 3, 2);
+    trisurf(tri, x, y, u_ex, 'EdgeColor', 'none', 'FaceColor', 'interp');
+    title('Exact Solution');
+    xlabel('x'); ylabel('y'); zlabel('u^*');
+    view(3);
+    axis square;
+    grid on; box on;
+    colorbar;
+    
+    % --- Subplot 3: Error ---
+    subplot(1, 3, 3);
+    trisurf(tri, x, y, u_err, 'EdgeColor', 'none', 'FaceColor', 'interp');
+    % 标题显示 L2 Error，格式参考了你的图片
+    title(sprintf('%s Error (L2: %.2e)', label, l2_err));
+    xlabel('x'); ylabel('y'); zlabel('Error');
+    view(3);
+    axis square;
+    grid on; box on;
+    colorbar;
+    
+    % 保存图片
+    filename = sprintf('%s_3d_analysis.png', label);
+    saveas(hFig, filename);
 end
