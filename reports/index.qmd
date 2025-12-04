@@ -1,0 +1,35 @@
+---
+title: "SI214C-Applied Numerical Computing Homework #3: "
+subtitle: subtitle
+author: Luo Tao / 2024291036
+format:
+  pdf:
+    pdf-engine: xelatex
+    mainfont: "Times New Roman"
+    monofont: "Courier New"
+---
+
+# citation-image
+
+![<image caption>](<image_path>){#fig-<img_label> width=xx}
+
+# citation-table
+
+| Column 1 | Column 2 | Column 3 |
+|----------|----------|----------|
+| Row 1,1  | Row 1,2  | Row 1,3  |
+| Row 2,1  | Row 2,2  | Row 2,3  |
+| Row 3,1  | Row 3,2  | Row 3,3  |
+: Table caption {#tab-<tab_label>}
+
+# citation-code
+
+```{#lst-<code_label> .matlab lst-cap="<caption>"}
+code cell
+```
+
+# citation example
+
+The figure (see @fig-<img_label>) shows xxx
+The table (see @tab-<tab_label>) shows xxx.
+The code (see @lst-<code_label>) is xxx.

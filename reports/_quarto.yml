@@ -1,0 +1,32 @@
+project:
+  type: manuscript
+
+manuscript:
+  article: index.qmd
+crossref: 
+  lst-title: Code
+  lst-prefix: Code
+format:
+  pdf:
+    code-block-label: Code
+    documentclass: article
+    fontsize: 11pt
+    toc: false
+    number-sections: true
+    colorlinks: true
+    pdf-engine: pdflatex
+    fig-pos: "H"
+    code-line-numbers: false 
+    fig-cap-location: bottom
+    code-annotations: false
+    fig-format: "pdf"
+    geometry:
+      - top=1in
+      - right=.8in
+      - bottom=.8in
+      - left=1in
+    linkcolor: blue
+    link-citations: true
+
+execute:
+  freeze: true
