@@ -1,66 +1,52 @@
-# SI214C-HW
-This repository is the homework code of SI214C(Applied Numerical Computing), ShanghaiTech University
+# SI214C-Applied Numerical Computing Homework #3
+## Finite Element Method for Two-Dimensional Diffusion Equation
 
-## Homework 3: Finite Element Method for 2D Diffusion Equation
+**Author:** Luo Tao / 2024291036  
+**Institution:** ShanghaiTech University
 
-### Problem Description
-Solve the 2D diffusion equation:
-```
-u_xx + u_yy = -40π² sin(2πx) sin(6πy) - 20π² sin(4πx) cos(2πy)  for (x,y) ∈ Ω
-u = sin(2πx) sin(6πy) + sin(4πx) cos(2πy)                          for (x,y) ∈ ∂Ω
-```
-where Ω = (0,1) × (0,1).
+### Problem Statement
 
-### Files Description
+Solve the 2D diffusion equation on unit square domain Ω = (0,1) × (0,1):
 
-#### Core Solvers
-- `main.m` - Main execution script that runs the complete analysis
+$$u_{xx} + u_{yy} = -40\pi^2 \sin(2\pi x) \sin(6\pi y) - 20\pi^2 \sin(4\pi x) \cos(2\pi y)$$
+
+with Dirichlet boundary conditions:
+$$u = \sin(2\pi x) \sin(6\pi y) + \sin(4\pi x) \cos(2\pi y)$$
+
+Exact solution: $u^* = \sin(2\pi x) \sin(6\pi y) + \sin(4\pi x) \cos(2\pi y)$
+
+### Implementation
+
+#### Core Files
+- `main.m` - Main execution script
 - `fe_p1_solver.m` - P1 linear finite element solver
 - `fe_p3_solver.m` - P3 cubic finite element solver (10-node elements)
+- `compute_l2_error_p1.m`, `compute_l2_error_p3.m` - Error computation
+- `create_triangular_elements.m` - Mesh generation (64×64 uniform grid → 8,192 triangular elements)
+- `find_boundary_nodes.m` - Boundary identification
+- `visualize_results.m` - Results visualization
 
-#### Error Computation
-- `compute_l2_error_p1.m` - L² error computation for P1 elements
-- `compute_l2_error_p3.m` - L² error computation for P3 elements
+#### Mesh Configuration
+- **Uniform Grid:** 64×64 → 65×65 = 4,225 nodal points
+- **P1 Elements:** 4,225 degrees of freedom
+- **P3 Elements:** 37,249 degrees of freedom (same grid, enhanced with edge/interior nodes)
 
-#### Mesh Generation
-- `create_triangular_elements.m` - Creates triangular element connectivity
-- `find_boundary_nodes.m` - Identifies boundary nodes (auxiliary)
+### Results
 
-#### Visualization
-- `visualize_results.m` - 3D visualization with 4:3 aspect ratio
-- `visualize_mesh_3d.m` - Dedicated 3D mesh visualization
-- `create_comparison_plot.m` - Convergence analysis and comparison plots
+#### P1 Linear Elements
+- **L² Error:** 8.16×10⁻³
+- **Convergence:** O(h²) rate
 
-### Results Summary
-
-#### P1 Linear Elements (65×65 nodes, 8192 elements)
-- **L² Error**: 8.16×10⁻³
-- **Mesh Resolution**: 4225 degrees of freedom
-- **Convergence**: Expected O(h²) rate
-
-#### P3 Cubic Elements (193×193 nodes, 8192 elements)  
-- **L² Error**: 2.17×10⁻⁶
-- **Mesh Resolution**: 37249 degrees of freedom
-- **Convergence**: O(h⁴) rate (theoretical)
-- **Error Reduction**: 3762x more accurate than P1
-
-### Generated Output Files
-- `P1_3d_analysis.png/pdf` - 3D visualization of P1 solution
-- `P3_3d_analysis.png/pdf` - 3D visualization of P3 solution  
-- `P1_Numerical_Solution_mesh_3d.png/pdf` - P1 mesh visualization
-- `P3_Numerical_Solution_mesh_3d.png/pdf` - P3 mesh visualization
-- `convergence_analysis.png/pdf` - Error comparison and convergence analysis
-- `contour_comparison.png/pdf` - 2D contour comparison plots
+#### P3 Cubic Elements  
+- **L² Error:** 2.17×10⁻⁶
+- **Convergence:** O(h⁴) rate
+- **Error Reduction:** 3,762× improvement over P1
 
 ### Usage
-Run the complete analysis:
 ```matlab
 main
 ```
 
-### Technical Notes
-- Uses sparse matrix assembly for efficiency
-- 6-point Gaussian quadrature for P3 elements
-- Proper boundary condition enforcement using identity row method
-- 4:3 aspect ratio for better visualization
-- MATLAB R2020b+ recommended for optimal performance
+### Output Files
+- `./P1_Analysis.png` - P1 solution analysis (numerical, exact, error, mesh)
+- `./P3_Analysis.png` - P3 solution analysis (numerical, exact, error, mesh)

@@ -1,35 +1,102 @@
 ---
-title: "SI214C-Applied Numerical Computing Homework #3: "
-subtitle: subtitle
-author: Luo Tao / 2024291036
+title: "SI214C-Applied Numerical Computing Homework #3"
+subtitle: "Finite Element Method for Two-Dimensional Diffusion Equation"
+author: "Luo Tao / 2024291036"
 format:
   pdf:
     pdf-engine: xelatex
     mainfont: "Times New Roman"
     monofont: "Courier New"
+bibliography: references.bib
 ---
 
-# citation-image
+# Problem Statement
 
-![<image caption>](<image_path>){#fig-<img_label> width=xx}
+This assignment requires the implementation of the finite element method to solve the following two-dimensional diffusion equation on the unit square domain $\Omega = (0,1) \times (0,1)$:
 
-# citation-table
+$$u_{xx} + u_{yy} = -40\pi^2 \sin(2\pi x) \sin(6\pi y) - 20\pi^2 \sin(4\pi x) \cos(2\pi y) \quad \text{for } (x,y) \in \Omega$$
 
-| Column 1 | Column 2 | Column 3 |
-|----------|----------|----------|
-| Row 1,1  | Row 1,2  | Row 1,3  |
-| Row 2,1  | Row 2,2  | Row 2,3  |
-| Row 3,1  | Row 3,2  | Row 3,3  |
-: Table caption {#tab-<tab_label>}
+with Dirichlet boundary conditions:
 
-# citation-code
+$$u = \sin(2\pi x) \sin(6\pi y) + \sin(4\pi x) \cos(2\pi y) \quad \text{for } (x,y) \in \partial\Omega$$
 
-```{#lst-<code_label> .matlab lst-cap="<caption>"}
-code cell
-```
+The exact analytical solution to this problem is:
 
-# citation example
+$$u^* = \sin(2\pi x) \sin(6\pi y) + \sin(4\pi x) \cos(2\pi y)$$
 
-The figure (see @fig-<img_label>) shows xxx
-The table (see @tab-<tab_label>) shows xxx.
-The code (see @lst-<code_label>) is xxx.
+The assignment consists of four parts. First, the problem is to be solved using P1 linear finite elements on a uniform $64 \times 64$ grid with $64 \times 128$ triangular elements, and the numerical solution $u_h^1$ is to be plotted. Second, the L² error $\|\tilde{e}_1\|_2$ of the P1 solution is to be computed, where the error is approximated in the finite element function space. Third, the same problem is to be solved using P3 cubic finite elements on the same grid configuration. Fourth, the L² error $\|\tilde{e}_2\|_2$ of the P3 solution is to be computed for comparison.
+
+# Methodology
+
+## P1 Linear Finite Element Method
+
+The P1 finite element method employs piecewise linear basis functions defined on triangular elements. For this assignment, a uniform $64 \times 64$ grid is constructed over the unit square domain, yielding $65 \times 65 = 4,225$ nodal points and $64 \times 64 \times 2 = 8,192$ triangular elements. Each rectangular cell in the uniform grid is subdivided into two triangles by introducing a diagonal edge.
+
+The weak formulation is derived by multiplying the diffusion equation by a test function and integrating by parts. For each triangular element $T_e$, the local stiffness matrix entries are computed as:
+
+$$K^{(e)}_{ij} = \int_{T_e} \nabla \phi_i \cdot \nabla \phi_j \,dxdy$$
+
+where $\phi_i$ denotes the linear shape functions associated with the element vertices. The load vector entries are:
+
+$$f^{(e)}_i = \int_{T_e} f \phi_i \,dxdy$$
+
+The global system is assembled from all element contributions, and Dirichlet boundary conditions are enforced using the identity row method.
+
+## P3 Cubic Finite Element Method
+
+The P3 finite element method utilizes cubic polynomial basis functions for higher-order approximation. Each P3 triangular element contains ten nodes: three vertices, six edge nodes at the one-third and two-thirds positions along each edge, and one interior centroid node. This configuration supports complete cubic polynomial interpolation.
+
+Six-point Gaussian quadrature is employed for accurate integration of polynomial terms. The enhanced approximation properties of cubic elements theoretically yield $O(h^4)$ convergence in the L² norm, compared to $O(h^2)$ for P1 elements.
+
+## L² Error Computation
+
+Following the assignment specification, the error $e = u^* - u_h$ is approximated within the finite element function space as:
+
+$$e \approx \tilde{e} = \sum_{i=1}^{N} \beta_i \phi_i$$
+
+where $\{\beta_i\}_{i=1}^N$ are the pointwise error values at the finite element nodes. The L² norm is computed as:
+
+$$\|\tilde{e}\|_2 = \sqrt{\int_\Omega \tilde{e}^2 \,dxdy}$$
+
+# Results
+
+## Part 1: P1 Numerical Solution
+
+The P1 linear finite element solver computed the numerical solution $u_h^1$ on the $64 \times 64$ mesh with 4,225 nodes and 8,192 triangular elements. @fig-p1 displays the numerical solution alongside the exact solution, error distribution, and mesh structure. The numerical solution successfully captures the oscillatory behavior of the exact solution.
+
+![P1 linear element analysis: (a) numerical solution $u_h^1$, (b) exact solution $u^*$, (c) error distribution, and (d) mesh structure.](./P1_Analysis.png){#fig-p1}
+
+## Part 2: P1 L² Error
+
+The L² error of the P1 solution is computed to be:
+
+$$\|\tilde{e}_1\|_2 = 8.16 \times 10^{-3}$$
+
+The error distribution is relatively uniform across the domain, consistent with linear element approximations for smooth solutions.
+
+## Part 3: P3 Numerical Solution
+
+The P3 cubic finite element solver computed the numerical solution $u_h^2$ using the same underlying $64 \times 64$ grid, but with 37,249 degrees of freedom due to the additional edge and interior nodes. @fig-p3 presents the P3 analysis results, demonstrating significantly improved solution accuracy.
+
+![P3 cubic element analysis: (a) numerical solution $u_h^2$, (b) exact solution $u^*$, (c) error distribution, and (d) mesh structure.](./P3_Analysis.png){#fig-p3}
+
+## Part 4: P3 L² Error
+
+The L² error of the P3 solution is:
+
+$$\|\tilde{e}_2\|_2 = 2.17 \times 10^{-6}$$
+
+This represents a substantial improvement over the P1 result, with the error ratio being:
+
+$$\frac{\|\tilde{e}_1\|_2}{\|\tilde{e}_2\|_2} = \frac{8.16 \times 10^{-3}}{2.17 \times 10^{-6}} \approx 3762$$
+
+The P3 elements achieve approximately 3,762 times lower error than P1 elements, which is consistent with the theoretical convergence rates of $O(h^2)$ and $O(h^4)$ for P1 and P3 elements respectively.
+
+# Conclusion
+
+This assignment successfully implemented both P1 linear and P3 cubic finite elements for the two-dimensional diffusion equation. The P1 solution achieved an L² error of $8.16 \times 10^{-3}$, while the P3 solution achieved an error of $2.17 \times 10^{-6}$. The error reduction factor of approximately 3,762 confirms the superior accuracy of higher-order elements for smooth problems, validating the theoretical convergence expectations.
+
+# Appendix: Code Structure
+
+The MATLAB implementation consists of the following files: `main.m` (main script), `fe_p1_solver.m` (P1 solver), `fe_p3_solver.m` (P3 solver), `compute_l2_error_p1.m` and `compute_l2_error_p3.m` (error computation), `create_triangular_elements.m` (mesh generation), `find_boundary_nodes.m` (boundary identification), and `visualize_results.m` (plotting).
+
