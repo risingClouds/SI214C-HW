@@ -1,9 +1,6 @@
 # SI214C-Applied Numerical Computing Homework #3
 ## Finite Element Method for Two-Dimensional Diffusion Equation
 
-**Author:** Luo Tao / 2024291036  
-**Institution:** ShanghaiTech University
-
 ### Problem Statement
 
 Solve the 2D diffusion equation on unit square domain Ω = (0,1) × (0,1):
